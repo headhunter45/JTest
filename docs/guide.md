@@ -1,4 +1,4 @@
-# JTest — A C++ Test Framework That Feels Like Jasmine
+# Guide to JTest
 
 This document is the single point of reference for anyone new to the **JTest**
 project. It explains what we are building, why, how it maps to the JavaScript
@@ -15,7 +15,7 @@ Jasmine can write C++ tests without relearning the vocabulary.
 
 **The job-to-be-done:** a developer testing C++ code wants the same comfort,
 readability, and rhythm they get from Jasmine — `describe`/`it`/`expect`/`toBe` —
-but in a native, header-and-source C++ form, compiled locally with `clang++`.
+but in a native, header-and-source C++ form, compiled with any C++17 compiler.
 
 **Who the users are:**
 - **Test authors** — C++ developers who write test files using `describe`,
@@ -61,10 +61,11 @@ model of the whole project.
 
 ```
 JTest/
-├── Project.md            <-- you are here: the team reference doc
-├── README.md             <-- high-level, plus a TODO list (see §8)
+├── README.md             <-- start here
+├── docs/                 <-- this guide, plans and how to release
 ├── LICENSE               <-- MIT
-├── Makefile              <-- builds the framework + the example test binary
+├── CMakeLists.txt        <-- builds the library, tests, example and packages
+├── Makefile              <-- the old macOS-only build, to be removed
 ├── include/JTest/        <-- public headers (the API surface)
 ├── src/JTest/            <-- framework implementation (.cpp)
 ├── examples/             <-- example test sources that exercise the API
@@ -210,25 +211,11 @@ chains two hooks so parent hooks run relative to child hooks. `describe` merges
 
 ## 5. Building and running
 
-Toolchain: **clang++, C++17, macOS / `clang++`** is assumed. The `Makefile`
-targets `clang++` with `-std=c++17` and `-arch arm64`.
-
-```bash
-make            # build framework objects + examples/example  (all: target)
-make run        # build then execute the example test binary
-make clean      # wipe + recreate the build/ directories
-```
-
-- `make` builds `build/examples/example` by linking the compiled framework
-  objects (`build/JTest/*.o`) with the example object.
-- `make run` is `make`'s `run` target: build the example and run it.
-- **No external test runner is wired up** yet — the "runner" is `main()` in
-  `examples/example.cpp`, which hand-calls `execute(...)` for each group. This is
-  intentional for now; an automated/self-testing harness is on the roadmap.
+See [Build and test](../README.md#build-and-test) in the README. The example program is `build/example` (`build/Release/example.exe` with Visual Studio).
 
 ### 5.1 Real run output (verified)
 
-Running `make run` against `examples/example.cpp` (as it stands) prints:
+Running the example prints:
 
 ```
 🚧 Pending Test: ClassToTest::<anonymous>::should do the other thing
@@ -277,51 +264,13 @@ These are the "gotchas" that save the next person hours:
    `TestResults`.
 3. Register the suite in `main()` by adding `results += <name>(args);` and
    uncommenting it (see `examples/example.cpp` lines around `main`).
-4. Build & run: `make run`. Read the printed line per test, then the totals line.
+4. Build and run the example. Read the printed line per test, then the totals line.
 
 ---
 
 ## 8. Current State & Roadmap
 
-This project is **early-stage**. The following come directly from `README.md`
-(the authoritative TODO list) and the `TODO` comments in the code. Treat these
-as the open work; do not assume they're done.
-
-**Framework behaviour**
-- Make `Expectable::toThrow` work with arguments, member functions, static
-  member functions, and possibly constructors/destructors.
-- Report **all** errors at the end instead of printing inline (prerequisite for
-  parallel execution).
-- Make JTest **self-testing** (possibly namespace magic to run a special
-  instance).
-- **Mocks** and **Spies** — design, then add.
-
-**API cleanups / design decisions**
-- `Expectable<T>`:
-  - Clean up failure messages.
-  - Only use `ostream` in failure messages when `operator<<` is defined for `T`.
-  - Pick the final name for negation (`nevermore()` is the placeholder).
-- `describe`/`xdescribe` / `it`/`xit`:
-  - Make `it`/`xit` return a `Test` instead of a `TestBundle`.
-  - Make `describe`/`xdescribe` accept a variant of `Test` or `TestBundle`.
-  - Make `TestOptions` actually useful.
-  - Set the label/path at the `it`/`describe` call site, not at execute time.
-  - A disabled bundle should report all child tests as skipped/disabled.
-  - **Execute tests in parallel.**
-  - Verify `before*`/`after*` inheritance: parent `before*` before child,
-    parent `after*` after child.
-  - When reporting an unhandled exception in a test, include the fully
-    qualified test name and label.
-
-**Reporting**
-- `DescribeOptions`: add `operator<<` and a `print(ostream&)`.
-- `TestResults`: add (currently commented-out) `skipped`/`failed`/`errored`
-  vectors to hold detailed per-test info; consider making the counters private.
-
-**Error reporting plumbing**
-- `FailedExpectation`: figure out how to capture the label/path when creating an
-  expectation from an `expect<T>(T)` call (thread it out of the executing
-  `execute` method), then add it when the `FailedExpectation` is caught.
+This project is **early-stage**. Open work is tracked as tasks: run `./oat task list`. The order of work and the reasons for it are in the [modernization plan](plans/modernization.md).
 
 ---
 
@@ -343,6 +292,5 @@ as the open work; do not assume they're done.
 ## 10. How to keep this document fresh
 
 This file is **living documentation**. When you change the public API in
-`include/JTest/`, update §2 (vocabulary), §3 (layout), or §6 (conventions). When
-you close a README `TODO`, remove it from §8. When you add a new header or a new
+`include/JTest/`, update §2 (vocabulary), §3 (layout), or §6 (conventions). When you add a new header or a new
 matcher, add it to §3.1 / §4.2.
