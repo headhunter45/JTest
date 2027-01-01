@@ -1,33 +1,70 @@
-## TODO:
-*   Make Expectable toThrow methods work with arguments, class methods, static class methods, and possibly constructors/destructors.
-*   Report all errors at the end instead of printing them inline. This is needed for parallel support.
-*   Figure out how to make JTest self testing. Maybe use some namespace magic to run a special instance in another namespace.
-*   Mocks
-    *   Design them.
-    *   Add them.
-*   Spies
-    *   Design them.
-    *   Add them.
-*   Expectable<T>
-    *   Clean up failure messages in Expectable.
-    *   Make failure messages in Expectable only use ostreams if operator<< is defined for T.
-    *   Pick a name for Expectable<T>::not()
-*   DescribeOptions
-    *   Add operator<< and print for DescribeOptions
-*   JTest
-    *   Make it and xit return a Test instead of a TestBundle
-    *   Make describe and xdescribe take a variant of Test or TestBundle instead of just TestBundle
-    *   Make TestOptions useful
-    *   Find a way to set label/path from it/xit/describe/xdescribe instead of when we execute them.
-    *   If executing a disabled bundle report all of it's child tests as skipped/disabled.
-    *   Execute tests in parallel.
-    *   Recheck that bundles/tests inherit before/after methods from their parents.
-        *   Before* of parents should be called before that of children.
-        *   After* of parents should be called after that of children.
-    *   When reporting Unhandled exceptions in tests, report the fully qualified test name and label.
-*   TestResults
-    *   Add commented out vectors to hold skipped, failed, errored test info.
-*   FailedExpectation
-    *   Figure out a way to get label and path when creating the expectation from an Expect method.
-        *   We need to get the label and path from the parent method (execute) that is calling expect<T>(T) to create the Expectable.
-        *   We will likely be creating the FailedExpectation exception where the test fails and adding the label and path when we catch it before reporting the failure.
+# JTest
+
+[![CI](https://github.com/headhunter45/JTest/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/headhunter45/JTest/actions/workflows/ci.yml)
+
+A C++17 test framework that reads like [Jasmine](https://jasmine.github.io/): `describe`, `it` and `expect`. It has no dependencies.
+
+> **JTest is at an early stage.** `toBe` and `toThrow` give the opposite result of what they should; `toEqual`, `toBeTrue`, `toBeFalse` and `toBeNull` work. The fixes are the first tasks on the list.
+
+```cpp
+#include <JTest/JTest.h>
+
+#include <iostream>
+
+using namespace JTest;
+
+int main() {
+    TestResults results = execute(describe("Addition", []() {
+        return TestBundle({
+            it("adds two numbers", []() { expect(2 + 2).toEqual(4); }),
+            it("is not string concatenation", []() { expect(2 + 2).nevermore().toEqual(22); }),
+        }, DescribeOptions());
+    }));
+    std::cout << results << std::endl;
+    return results.failed == 0 ? 0 : 1;
+}
+```
+
+## Use it in your project
+
+With CMake 3.21 or later:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(JTest
+  GIT_REPOSITORY https://github.com/headhunter45/JTest.git
+  GIT_TAG develop) # Better: the tag or commit you tested with.
+FetchContent_MakeAvailable(JTest)
+target_link_libraries(my_tests PRIVATE JTest::JTest)
+```
+
+An installed or downloaded package works with `find_package(JTest REQUIRED)` and the same target.
+
+## Build and test
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `JTEST_BUILD_TESTS` | on, unless embedded | Builds the tests |
+| `JTEST_BUILD_EXAMPLES` | on, unless embedded | Builds `example`, which fails on purpose to show the output |
+| `JTEST_INSTALL` | on, unless embedded | Adds the install and package targets |
+
+## Documentation
+
+- [Guide to JTest](docs/guide.md): concepts, layout and conventions
+- [Modernization plan](docs/plans/modernization.md)
+- [Releasing](docs/releasing.md)
+- [Changelog](CHANGELOG.md)
+
+## Tasks
+
+Work is tracked with [Open Tasks](https://github.com/headhunter45/opentasks) in `.ot/tasks`. List it with `./oat task list` (`oat.bat` on Windows), and read one task with `./oat task show <id>`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
