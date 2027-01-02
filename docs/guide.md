@@ -155,10 +155,22 @@ Matchers implemented today:
 - `toBe(matcher)` — matcher is `std::optional<std::string>(const T&)`; returns a
   value on failure → throws `FailedExpectation`.
 - `toBeFalse()`, `toBeTrue()`, `toBeNull()`, `toEqual(value)`.
-- `toThrow()` accepts anything that is thrown. `toThrow(string)` and
-  `toThrow(exception)` compare the text of `what()`, not the type.
-  `toThrow(matcher)` takes a function like the one for `toBe`, called with the
-  `const std::exception&`. To check the type, use `dynamic_cast` in a matcher.
+- `toThrow(...)` — the value is a function that should throw:
+
+| Matcher | Passes when it throws |
+| --- | --- |
+| `toThrow()` | Anything |
+| `toThrow("oops")` | Any `std::exception` with that `what()` |
+| `toThrow<std::runtime_error>()` | That type. It does not have to be a `std::exception`. |
+| `toThrow<std::runtime_error>("oops")` | That type with that `what()` |
+| `toThrow(std::runtime_error("oops"))` | The same as the line above |
+| `toThrow(matcher)` | A `std::exception` for which the matcher returns nothing |
+
+A type also accepts the types derived from it, like a `catch` block does. Leave
+out the text for standard exceptions like `std::bad_alloc`, because it differs
+between compilers. `nevermore().toThrow<E>()` also passes if something else is
+thrown; use `nevermore().toThrow()` to check that nothing is. Inside a template,
+C++ may need `.template toThrow<E>()`.
 
 `expect` stores a copy of the value. Move values that cannot be copied:
 `expect(std::move(pointer))`.

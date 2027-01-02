@@ -9,10 +9,12 @@
 - Open Tasks for tracking work. The README's TODO list and the findings of an earlier code review are now tasks.
 - A modernization plan.
 - Tests of every matcher, hook and runner path.
+- `toThrow<E>()` and `toThrow<E>("text")` check the type of an exception.
 
 ### Changed
 
 - `Project.md` is now `docs/guide.md`.
+- `toThrow(exception)` checks the type as well as the text.
 - `expect` stores the value instead of a reference to it. Values that cannot be copied have to be moved into it.
 - The boolean matchers and `toThrow` return nothing. They used to promise a `bool` without returning one.
 

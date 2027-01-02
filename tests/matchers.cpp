@@ -131,14 +131,74 @@ void to_throw_text() {
     passes("not toThrow text, different", [=]() { expect(error).nevermore().toThrow("other"); });
     passes("not toThrow text, number", [=]() { expect(number).nevermore().toThrow("oops"); });
     passes("not toThrow text, nothing", [=]() { expect(nothing).nevermore().toThrow("oops"); });
+}
+
+struct ImplicitError : std::runtime_error {
+    ImplicitError(const char* what) : std::runtime_error(what) {}
+};
+
+void to_throw_type() {
+    const auto error = []() { throw std::runtime_error("oops"); };
+    const auto derived = []() { throw std::range_error("oops"); };
+    const auto logic = []() { throw std::logic_error("oops"); };
+    const auto number = []() { throw 1; };
+    const auto nothing = []() {};
+
+    passes("toThrow type, same", [=]() { expect(error).toThrow<std::runtime_error>(); });
+    passes("toThrow type, derived", [=]() { expect(derived).toThrow<std::runtime_error>(); });
+    passes("toThrow type, std::exception", [=]() { expect(error).toThrow<std::exception>(); });
+    passes("toThrow type, number", [=]() { expect(number).toThrow<int>(); });
+    fails("toThrow type, base", "to throw the expected type, but it threw another type with \"oops\"",
+          [=]() { expect(error).toThrow<std::range_error>(); });
+    fails("toThrow type, other", "to throw the expected type, but it threw another type with \"oops\"",
+          [=]() { expect(logic).toThrow<std::runtime_error>(); });
+    fails("toThrow type, other number", "to throw the expected type, but it threw another type",
+          [=]() { expect(number).toThrow<long>(); });
+    fails("toThrow type, nothing", "to throw the expected type, but it did not throw",
+          [=]() { expect(nothing).toThrow<std::runtime_error>(); });
+    fails("not toThrow type, same", "not to throw the expected type, but it did",
+          [=]() { expect(error).nevermore().toThrow<std::runtime_error>(); });
+    passes("not toThrow type, other", [=]() { expect(logic).nevermore().toThrow<std::runtime_error>(); });
+    passes("not toThrow type, nothing", [=]() { expect(nothing).nevermore().toThrow<std::runtime_error>(); });
+}
+
+void to_throw_type_and_text() {
+    const auto error = []() { throw std::runtime_error("oops"); };
+    const auto derived = []() { throw std::range_error("oops"); };
+    const auto logic = []() { throw std::logic_error("oops"); };
+    const auto number = []() { throw 1; };
+    const auto nothing = []() {};
+
+    passes("toThrow type and text, same", [=]() { expect(error).toThrow<std::runtime_error>("oops"); });
+    passes("toThrow type and std::string", [=]() { expect(error).toThrow<std::runtime_error>(std::string("oops")); });
+    passes("toThrow type and text, derived", [=]() { expect(derived).toThrow<std::runtime_error>("oops"); });
+    passes("toThrow type and text, type made from text",
+           []() { expect([]() { throw ImplicitError("oops"); }).toThrow<ImplicitError>("oops"); });
+    fails("toThrow type and text, other text", "to throw the expected type with \"other\", but it threw \"oops\"",
+          [=]() { expect(error).toThrow<std::runtime_error>("other"); });
+    fails("toThrow type and text, other type",
+          "to throw the expected type with \"oops\", but it threw another type with \"oops\"",
+          [=]() { expect(logic).toThrow<std::runtime_error>("oops"); });
+    passes("not toThrow type and text, other type",
+           [=]() { expect(logic).nevermore().toThrow<std::runtime_error>("oops"); });
 
     passes("toThrow exception, same", [=]() { expect(error).toThrow(std::runtime_error("oops")); });
-    fails("toThrow exception, different", "to throw \"other\", but it threw \"oops\"",
+    passes("toThrow exception, derived", [=]() { expect(derived).toThrow(std::runtime_error("oops")); });
+    fails("toThrow exception, other text", "to throw the expected type with \"other\", but it threw \"oops\"",
           [=]() { expect(error).toThrow(std::runtime_error("other")); });
-    fails("not toThrow exception, same", "not to throw \"oops\", but it did",
+    fails("toThrow exception, other type",
+          "to throw the expected type with \"oops\", but it threw another type with \"oops\"",
+          [=]() { expect(logic).toThrow(std::runtime_error("oops")); });
+    fails("toThrow exception, number", "to throw the expected type with \"oops\", but it threw another type",
+          [=]() { expect(number).toThrow(std::runtime_error("oops")); });
+    fails("toThrow exception, nothing", "to throw the expected type with \"oops\", but it did not throw",
+          [=]() { expect(nothing).toThrow(std::runtime_error("oops")); });
+    fails("not toThrow exception, same", "not to throw the expected type with \"oops\", but it did",
           [=]() { expect(error).nevermore().toThrow(std::runtime_error("oops")); });
-    passes("not toThrow exception, different",
+    passes("not toThrow exception, other text",
            [=]() { expect(error).nevermore().toThrow(std::runtime_error("other")); });
+    passes("not toThrow exception, other type",
+           [=]() { expect(logic).nevermore().toThrow(std::runtime_error("oops")); });
 }
 
 void to_throw_matcher() {
@@ -189,6 +249,8 @@ int main() {
     to_equal();
     to_throw();
     to_throw_text();
+    to_throw_type();
+    to_throw_type_and_text();
     to_throw_matcher();
     stored_values();
     return finish();

@@ -95,31 +95,12 @@ namespace JTest {
             }
 
             // Expects the value to throw anything when it is called.
-            template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
-            toThrow() {
+            void toThrow() {
                 verify_throws("to throw", nullptr);
             }
 
-            // Expects an exception with the same what() as the expected one. Their types may differ.
-            template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
-            toThrow(const std::exception& expected) {
-                toThrow(std::string(expected.what()));
-            }
-
-            // Expects an exception that the matcher accepts. The matcher returns nothing if the exception matches, and
-            // otherwise the reason it does not.
-            template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
-            toThrow(const std::function<std::optional<std::string>(const std::exception&)>& matcher) {
-                verify_throws("to throw a matching exception", matcher);
-            }
-
-            // Expects an exception with this what().
-            template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
-            toThrow(const std::string& what) {
+            // Expects any std::exception with this what().
+            void toThrow(const std::string& what) {
                 verify_throws("to throw \"" + what + "\"", [&what](const std::exception& actual) {
                     return what == actual.what()
                         ? std::nullopt
@@ -127,11 +108,41 @@ namespace JTest {
                 });
             }
 
-            // Without this overload, a literal could become a std::string or, with MSVC, a std::exception.
-            template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
-            toThrow(const char* what) {
+            void toThrow(const char* what) {
                 toThrow(std::string(what));
+            }
+
+            // Expects an exception that the matcher accepts. The matcher returns nothing if the exception matches, and
+            // otherwise the reason it does not.
+            void toThrow(const std::function<std::optional<std::string>(const std::exception&)>& matcher) {
+                verify_throws("to throw a matching exception", matcher);
+            }
+
+            // Expects this type or one derived from it, as in a catch block. It does not have to be a std::exception.
+            template<typename E>
+            void toThrow() {
+                verify_throws_type<E>(nullptr);
+            }
+
+            // Expects this type or one derived from it, with this what().
+            template<typename E>
+            void toThrow(const std::string& what) {
+                static_assert(std::is_base_of<std::exception, E>::value,
+                              "Only types derived from std::exception have a message");
+                verify_throws_type<E>(&what);
+            }
+
+            template<typename E>
+            void toThrow(const char* what) {
+                toThrow<E>(std::string(what));
+            }
+
+            // Expects the type of this exception or one derived from it, with the same what(). The type is the one the
+            // compiler sees, so a reference to std::exception accepts every exception with that what().
+            template<typename E>
+            typename std::enable_if<std::is_base_of<std::exception, E>::value, void>::type
+            toThrow(const E& expected) {
+                toThrow<E>(std::string(expected.what()));
             }
 
         private:
@@ -147,12 +158,17 @@ namespace JTest {
                 }
             }
 
+            void call() {
+                static_assert(std::is_invocable<T&>::value, "toThrow needs something that can be called without arguments");
+                std::invoke(actual_);
+            }
+
             // Calls the value and checks what it throws. Without a matcher, anything it throws is accepted.
             void verify_throws(const std::string& expectation,
                                const std::function<std::optional<std::string>(const std::exception&)>& matcher) {
                 std::optional<std::string> mismatch;
                 try {
-                    std::invoke(actual_);
+                    call();
                     mismatch = "it did not throw";
                 } catch (const std::exception& actual) {
                     if (matcher) {
@@ -163,6 +179,41 @@ namespace JTest {
                         mismatch = "it threw something that is not a std::exception";
                     }
                 }
+                verify_no_mismatch(expectation, mismatch);
+            }
+
+            // Calls the value and checks the type of what it throws, and its what() unless that is null.
+            template<typename E>
+            void verify_throws_type(const std::string* what) {
+                std::optional<std::string> mismatch;
+                try {
+                    call();
+                    mismatch = "it did not throw";
+                } catch (const E& actual) {
+                    if constexpr (std::is_base_of<std::exception, E>::value) {
+                        if (what != nullptr && *what != actual.what()) {
+                            mismatch = "it threw \"" + std::string(actual.what()) + "\"";
+                        }
+                    }
+                } catch (...) {
+                    mismatch = describe_other_type();
+                }
+                verify_no_mismatch(
+                    "to throw the expected type" + (what != nullptr ? " with \"" + *what + "\"" : std::string()), mismatch);
+            }
+
+            // Only call this while handling an exception.
+            static std::string describe_other_type() {
+                try {
+                    throw;
+                } catch (const std::exception& actual) {
+                    return "it threw another type with \"" + std::string(actual.what()) + "\"";
+                } catch (...) {
+                    return "it threw another type";
+                }
+            }
+
+            void verify_no_mismatch(const std::string& expectation, const std::optional<std::string>& mismatch) {
                 verify(!mismatch.has_value(), [&]() {
                     return expectation + (mismatch.has_value() ? ", but " + *mismatch : ", but it did");
                 });
