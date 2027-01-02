@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- The example returns 1 when tests fail, and reports every kind of exception.
 - A group's `afterEach` runs after the `afterEach` of the groups inside it, not before. The same goes for after-hooks given to `describe` and those of its bundle.
 - `xdescribe` exists, and counts every test in the group as skipped. It was declared, but using it did not link.
 - `beforeEach` and `afterEach` no longer run for tests disabled with `xit`.

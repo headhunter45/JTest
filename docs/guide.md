@@ -188,6 +188,7 @@ TestResults results;
 results += run_group_a(args);
 // ...
 std::cout << results << std::endl;
+return results.failed == 0 ? 0 : 1;
 ```
 
 ### 4.5 Failure model (exceptions carry the signal)
@@ -231,7 +232,8 @@ Running the example prints:
 Total: 4, Passed: 1, Failed: 2, Skipped: 1
 ```
 
-This is the current expected output: one passing, two failing, one pending.
+This is the current expected output: one passing, two failing, one pending. The
+exit code is 1, because tests failed.
 
 ---
 

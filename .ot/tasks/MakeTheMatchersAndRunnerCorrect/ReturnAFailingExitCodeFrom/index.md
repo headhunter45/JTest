@@ -2,9 +2,10 @@
 id: 21b2967c-520b-4010-ae07-3d187f332227
 title: Return a failing exit code from the example
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:07.688425+00:00
+updated_at: 2027-01-02T01:47:18.728650+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

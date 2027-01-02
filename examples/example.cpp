@@ -127,10 +127,14 @@ int main(int argc, char* argv[]) {
         // results += test_temp(args);
 
         cout << results << endl;
-    }
-    catch (std::runtime_error ex) {
-        std::cout << "Unhandled exception: " << ex.what() << endl;
+
+        // Tell whoever started the tests, such as CTest or CI, whether any failed. Skipped tests are fine.
+        return results.failed == 0 ? 0 : 1;
+    } catch (const exception& ex) {
+        cout << "Unhandled exception: " << ex.what() << endl;
+    } catch (...) {
+        cout << "Unhandled exception" << endl;
     }
 
-    return 0;
+    return 1;
 }
