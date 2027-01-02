@@ -29,5 +29,8 @@ namespace JTest {
             bool disabled_;
         private:
     };
+
+    // Joins two parts of the path to a test with "::", leaving out empty ones.
+    std::string join_labels(const std::string& path, const std::string& label);
 }
 #endif

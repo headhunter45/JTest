@@ -12,24 +12,17 @@ namespace JTest {
     using std::vector;
     using std::nullopt;
 
+    // Every test and group stays a child of its own, so that they run in the order they are written.
     TestBundle::TestBundle(const vector<TestBundle>& bundles, const DescribeOptions& options)
     : label_("")
     , fully_qualified_path_("")
     , tests_({})
-    , children_({})
+    , children_(bundles)
     , afterAll_(options.getAfterAll())
     , afterEach_(options.getAfterEach())
     , beforeAll_(options.getBeforeAll())
     , beforeEach_(options.getBeforeEach())
-    , disabled_(false) {
-        for_each(bundles.begin(), bundles.end(), [this](TestBundle bundle) {
-            if (bundle.tests_.size() == 0 && bundle.children_.size() == 1 && bundle.label_.size() == 0) {
-                tests_.push_back(bundle.tests_.at(0));
-            } else {
-                children_.push_back(bundle);
-            }
-        });
-    }
+    , disabled_(false) {}
 
     TestBundle::TestBundle(const string& label, const vector<Test>& tests)
     : label_(label)
@@ -47,6 +40,11 @@ namespace JTest {
     }
 
     string TestBundle::fully_qualified_label() const {
-        return (fully_qualified_path_.length()>0?fully_qualified_path_ + "::":"") + (label_.length()>0?label_:"<anonymous>");
+        // it() and groups without a label add nothing to the path.
+        return join_labels(fully_qualified_path_, label_);
+    }
+
+    string join_labels(const string& path, const string& label) {
+        return path.empty() || label.empty() ? path + label : path + "::" + label;
     }
 }

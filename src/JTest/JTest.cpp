@@ -101,12 +101,12 @@ TestResults execute(TestBundle bundle, const string &path) {
       }
     } catch (const exception &ex) {
       // TODO: This should include the fully qualified test name.
-      cout << "🔥 Unhandled exception running test bundle: " << bundle.label_
+      cout << "🔥 Unhandled exception running test bundle: " << bundle.fully_qualified_label()
            << " what: " << ex.what() << endl;
       results.failed++;
     } catch (...) {
       // TODO: This should include the fully qualified test name.
-      cout << "🔥 Unhandled exception running test bundle: " << bundle.label_
+      cout << "🔥 Unhandled exception running test bundle: " << bundle.fully_qualified_label()
            << endl;
       results.failed++;
     }
@@ -132,24 +132,24 @@ TestResults execute(Test test, const string &bundle_label) {
       results.skipped++;
       // TODO: This should be ex.fully_qualified_test_label() but that isn't set
       // yet.
-      cout << "🚧 Pending Test: " << bundle_label + "::" + test.label_ << endl;
+      cout << "🚧 Pending Test: " << join_labels(bundle_label, test.label_) << endl;
     } catch (const TestFailedException &ex) {
       results.failed++;
       // TODO: This should be ex.fully_qualified_test_label() but that isn't set
       // yet.
-      cout << "❌ Failed Test: " << bundle_label + "::" + test.label_
+      cout << "❌ Failed Test: " << join_labels(bundle_label, test.label_)
            << " reason: " << ex.reason() << endl;
     } catch (const exception &ex) {
       results.failed++;
       // TODO: This should include the fully qualified test name.
       cout << "🔥 Unhandled exception running test: "
-           << bundle_label + "::" + test.label_ << " what: " << ex.what()
+           << join_labels(bundle_label, test.label_) << " what: " << ex.what()
            << endl;
     } catch (...) {
       results.failed++;
       // TODO: This should include the fully qualified test name.
       cout << "🔥 Unhandled exception running test: "
-           << bundle_label + "::" + test.label_ << endl;
+           << join_labels(bundle_label, test.label_) << endl;
     }
     // throw; can still escape these catch clauses because it calls
     // std::terminate and we can't catch/interrupt that.

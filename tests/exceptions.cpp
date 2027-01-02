@@ -1,23 +1,10 @@
 // Checks the exceptions that end a test, and how the runner counts them.
-//
-// This does not use JTest's own matchers, because they throw the exceptions being tested.
-#include <JTest/JTest.h>
+#include "check.h"
+
 #include <JTest/TestFailedException.h>
 #include <JTest/TestPendingException.h>
 
-#include <iostream>
 #include <string>
-
-namespace {
-int failures = 0;
-
-void check(bool passed, const std::string& what) {
-    if (!passed) {
-        std::cout << "Failed: " << what << std::endl;
-        failures++;
-    }
-}
-}   // namespace
 
 int main() {
     const JTest::TestFailedException failed("label", "path", "reason");
@@ -28,7 +15,7 @@ int main() {
     const JTest::TestPendingException pending("label", "path", "reason");
     check(pending.what() == std::string("Pending Test: path::label"), "text of TestPendingException");
 
-    const JTest::TestResults results = JTest::execute(JTest::describe("Exceptions", []() {
+    const JTest::TestResults results = run(JTest::describe("Exceptions", []() {
         return JTest::TestBundle(
             {
                 JTest::it("is pending on purpose", []() { JTest::pending("reason"); }),
@@ -37,11 +24,8 @@ int main() {
                 JTest::it("passes", []() { JTest::expect(1).toEqual(1); }),
             },
             JTest::DescribeOptions());
-    }));
-    check(results.total == 4, "total");
-    check(results.skipped == 1, "pending tests count as skipped");
-    check(results.failed == 2, "failed tests");
-    check(results.passed == 1, "passed tests");
+    })).results;
+    check_results(results, 1, 2, 1, "results of a pending, two failing and a passing test");
 
-    return failures == 0 ? 0 : 1;
+    return finish();
 }

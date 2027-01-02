@@ -2,10 +2,10 @@
 id: fb7a96b1-9f86-4efa-8c52-fa86ab5f26dc
 title: Fix the crash when flattening bundles
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:07.919114+00:00
-updated_at: 2027-01-02T01:29:28.638163+00:00
+updated_at: 2027-01-02T01:45:12.348532+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

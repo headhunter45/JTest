@@ -2,9 +2,10 @@
 id: fe89d45d-5582-41ba-ab64-bd7c1b828d55
 title: Leave <anonymous> out of test names
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-02T01:29:28.037524+00:00
+updated_at: 2027-01-02T01:45:12.521484+00:00
 parent: 038c25a7-7605-4296-8dd0-280cd2755bfa
 author:
   name: Tom Hicks

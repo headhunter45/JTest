@@ -218,9 +218,9 @@ See [Build and test](../README.md#build-and-test) in the README. The example pro
 Running the example prints:
 
 ```
-🚧 Pending Test: ClassToTest::<anonymous>::should do the other thing
-❌ Failed Test: ClassToTest::<anonymous>::should not do the bad thing reason: it did the bad thing
-🔥 Unhandled exception running test: ClassToTest::<anonymous>::should throw an exception if we do the other bad thing what: Bad thing happen.
+🚧 Pending Test: ClassToTest::should do the other thing
+❌ Failed Test: ClassToTest::should not do the bad thing reason: it did the bad thing
+🔥 Unhandled exception running test: ClassToTest::should throw an exception if we do the other bad thing what: Bad thing happen.
 Total: 4, Passed: 1, Failed: 2, Skipped: 1
 ```
 
@@ -248,8 +248,8 @@ These are the "gotchas" that save the next person hours:
    failures/pending through the existing exception types and the `execute`
    catch-alls.
 6. **Fully-qualified names use `::`** between path and label
-   (`ClassToTest::<anonymous>::should do the other thing`). Anonymous bundles
-   print as `<anonymous>`.
+   (`ClassToTest::should do the other thing`). Groups without a
+   label are left out.
 7. **`TestOptions` is a placeholder** — per-test options aren't wired yet.
 8. **`Expectable::make_failure_message` only uses `operator<<` for `T`** — a
    known limitation; failure text assumes a streamable type.

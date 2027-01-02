@@ -15,4 +15,6 @@
 
 ### Fixed
 
+- Test names no longer contain `<anonymous>`. Groups without a label are left out of the name.
+- Nesting a group with one item in a group without a label no longer throws `std::out_of_range`.
 - Pending and failing tests could crash the test program, because their exceptions read a label that did not exist yet.
