@@ -2,8 +2,10 @@
 #define JTEST_H__
 namespace JTest {
 }
+#include <cstddef>
 #include <string>
 #include <optional>
+#include <utility>
 #include <JTest/TestResults.h>
 #include <JTest/TestBundle.h>
 #include <JTest/Test.h>
@@ -31,9 +33,16 @@ namespace JTest {
     void fail(const std::string& reason);
     void pending(const std::string& reason);
 
+    // Stores the actual value, so that the result is safe to keep.
     template<typename T>
-    Expectable<T> expect(const T& actual) {
-        return Expectable(actual);
+    Expectable<T> expect(T actual) {
+        return Expectable<T>(std::move(actual));
+    }
+
+    // Compares string literals by their text. Otherwise they would be compared as pointers.
+    template<std::size_t N>
+    Expectable<std::string> expect(const char (&actual)[N]) {
+        return Expectable<std::string>(actual);
     }
 }
 #endif

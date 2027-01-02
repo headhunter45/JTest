@@ -2,9 +2,10 @@
 id: d28ccf9c-609f-48aa-8246-6f03ec425df2
 title: Store the actual value in Expectable
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:07.446711+00:00
+updated_at: 2027-01-02T01:46:15.388357+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

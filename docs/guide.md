@@ -153,8 +153,13 @@ Matchers implemented today:
 - `toBe(matcher)` — matcher is `std::optional<std::string>(const T&)`; returns a
   value on failure → throws `FailedExpectation`.
 - `toBeFalse()`, `toBeTrue()`, `toBeNull()`, `toEqual(value)`.
-- `toThrow()` / `toThrow(exception)` / `toThrow(string)` / `toThrow(matcher)` —
-  several overloads for "assert this callable throws".
+- `toThrow()` accepts anything that is thrown. `toThrow(string)` and
+  `toThrow(exception)` compare the text of `what()`, not the type.
+  `toThrow(matcher)` takes a function like the one for `toBe`, called with the
+  `const std::exception&`. To check the type, use `dynamic_cast` in a matcher.
+
+`expect` stores a copy of the value. Move values that cannot be copied:
+`expect(std::move(pointer))`.
 
 ### 4.3 Negation (the `not` problem)
 

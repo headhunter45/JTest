@@ -2,9 +2,10 @@
 id: 36ddbef0-2ed9-4cf2-a928-152e335ae57b
 title: Rewrite the inverted toBe and toThrow matchers
 type: bug
-status: planned
+status: completed
 size: medium
 created_at: 2027-01-01T23:09:06.757441+00:00
+updated_at: 2027-01-02T01:46:15.177716+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

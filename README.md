@@ -4,7 +4,7 @@
 
 A C++17 test framework that reads like [Jasmine](https://jasmine.github.io/): `describe`, `it` and `expect`. It has no dependencies.
 
-> **JTest is at an early stage.** `toBe` and `toThrow` give the opposite result of what they should; `toEqual`, `toBeTrue`, `toBeFalse` and `toBeNull` work. The fixes are the first tasks on the list.
+> **JTest is at an early stage.** Its API may still change before 1.0.
 
 ```cpp
 #include <JTest/JTest.h>

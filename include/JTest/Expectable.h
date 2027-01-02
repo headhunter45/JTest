@@ -4,257 +4,175 @@ namespace JTest {
     template<typename T>
     class Expectable;
 }
-#include <cstring>
+#include <exception>
 #include <functional>
-#include <string>
-#include <sstream>
 #include <optional>
-#include <tuple>
-#include <JTest/FailedExpectation.h>
+#include <sstream>
+#include <string>
 #include <type_traits>
+#include <utility>
+#include <JTest/FailedExpectation.h>
 
 namespace JTest {
+    // Holds the actual value of an expectation. Each matcher throws FailedExpectation if it is not met.
+    //
+    // Every matcher works out whether the value matches, and passes that to verify(). Only verify() knows about
+    // nevermore().
     template<typename T>
     class Expectable {
         public:
-            Expectable(const T& actual)
-            : actual_(actual)
-            , is_inverted_(false) {}
-
-            Expectable(const T& actual, bool is_inverted)
-            : actual_(actual)
+            explicit Expectable(T actual, bool is_inverted = false)
+            : actual_(std::move(actual))
             , is_inverted_(is_inverted) {}
 
-            virtual ~Expectable() {}
-
-            const T& actual() {
+            const T& actual() const {
                 return actual_;
             }
 
-            bool isInverted() {
+            bool isInverted() const {
                 return is_inverted_;
             }
 
-            virtual Expectable<T> nevermore() {
+            // Inverts the next matcher.
+            // Other possible names since Expectable<T> not() is not an option
+            // Wanted, but can't have: expect(2+2).not().toBe(5);
+            // expect(2+2).absolutelyNot().toBe(5);
+            // expect(2+2).definitelyNot().toBe(5);
+            // expect(2+2).isNot().toBe(5);
+            // expect(2+2).isNotGoing().toBe(5);
+            // expect(2+2).nay().toBe(5);
+            // expect(2+2).neer().toBe(5);
+            // expect(2+2).neither().toBe(5);
+            // expect(2+2).never().toBe(5);
+            // expect(2+2).nevermore().toBe(5);
+            // expect(2+2).nix().toBe(5);
+            // expect(2+2).no().toBe(5);
+            // expect(2+2).notAtAll().toBe(5);
+            // expect(2+2).notByAnyMeans().toBe(5);
+            // expect(2+2).surelyNot().toBe(5);
+            Expectable<T> nevermore() const& {
                 return Expectable(actual_, !is_inverted_);
             }
 
-            void toBe(std::function<std::optional<std::string>(const T&)> matcher) {
-                auto reason = matcher(actual_);
-                if (is_false(reason.has_value())) {
-                    throw FailedExpectation(make_failure_message(*reason));
-                }
+            Expectable<T> nevermore() && {
+                return Expectable(std::move(actual_), !is_inverted_);
+            }
+
+            // The matcher returns nothing if the value matches, and otherwise the reason it does not.
+            void toBe(const std::function<std::optional<std::string>(const T&)>& matcher) {
+                const std::optional<std::string> mismatch = matcher(actual_);
+                verify(!mismatch.has_value(), [&]() {
+                    return (mismatch.has_value() ? *mismatch : "to match") + with_actual();
+                });
             }
 
             template<typename T2 = T>
             typename std::enable_if<std::is_convertible<T2, bool>::value, void>::type
             toBeFalse() {
-                if (is_true(actual_)) {
-                    throw FailedExpectation(make_failure_message("to be false"));
-                }
+                verify(!static_cast<bool>(actual_), [&]() { return "to be false" + with_actual(); });
             }
 
             template<typename T2 = T>
             typename std::enable_if<std::is_pointer<T2>::value, void>::type
             toBeNull() {
-                if (is_false(actual_ == nullptr)) {
-                    throw FailedExpectation(make_failure_message("to be null"));
-                }
+                verify(actual_ == nullptr, []() { return std::string("to be null"); });
             }
 
             template<typename T2 = T>
-            typename std::enable_if<std::is_convertible<T2, bool>::value, bool>::type
+            typename std::enable_if<std::is_convertible<T2, bool>::value, void>::type
             toBeTrue() {
-                if (is_false(actual_)) {
-                    throw FailedExpectation(make_failure_message("to be true"));
-                }
+                verify(static_cast<bool>(actual_), [&]() { return "to be true" + with_actual(); });
             }
 
             template<typename T2 = T>
             typename std::enable_if<decltype(std::declval<std::equal_to <>>()(std::declval<T2>(), std::declval<T2>()), void(), std::true_type())::type::value, void>::type
             toEqual(const T& value) {
-                if (is_false(actual_ == value)) {
-                    throw FailedExpectation(make_failure_message("to equal", value));
-                }
+                verify(actual_ == value, [&]() {
+                    std::ostringstream os;
+                    os << "to equal with expected = " << value << ", and actual = " << actual_;
+                    return os.str();
+                });
             }
 
+            // Expects the value to throw anything when it is called.
             template<typename T2 = T>
-            typename std::enable_if<std::is_invocable<T2>::value, bool>::type
+            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
             toThrow() {
-                bool has_failed;
-                std::string reason;
-                try {
-                    // TODO: Do some magic here to allow for args and member functions.
-                    std::invoke(actual_);
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = "to throw, but did not";
-                    }
-                } catch(...) {
-                    has_failed = is_true();
-                    if (has_failed) {
-                        reason = "to throw, but threw something";
-                    }
-                }
-                if (has_failed) {
-                    throw FailedExpectation(make_failure_message(reason));
-                }
+                verify_throws("to throw", nullptr);
             }
 
-            template<typename T2=T>
-            typename std::enable_if<std::is_invocable<T2>::value, bool>::type
+            // Expects an exception with the same what() as the expected one. Their types may differ.
+            template<typename T2 = T>
+            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
             toThrow(const std::exception& expected) {
-                bool has_failed;
-                std::string reason = "";
-                try {
-                    // TODO: Do some magic here to allow for args and member functions.
-                    std::invoke(actual_);
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = ", but did not throw";
-                    }
-                } catch(const std::exception& actual) {
-                    has_failed = is_true(std::strcmp(expected.what(), actual.what()) == 0);
-                    if (has_failed) {
-                        throw FailedExpectation(make_failure_message("to throw", expected.what(), actual.what()));
-                        reason = std::string(is_inverted_ ? "" : ", but threw ") + actual.what();
-                    }
-                } catch(...) {
-                    has_failed = is_false();
-                    reason = "but threw something else";
-                    reason = is_inverted_ ? "" : ", but threw something else";
-                }
-                if (has_failed) {
-                    throw FailedExpectation(make_failure_message("to throw " + (expected.what() + reason)));
-                }
+                toThrow(std::string(expected.what()));
             }
 
-            template<typename T2=T>
-            typename std::enable_if<std::is_invocable<T2>::value, bool>::type
-            toThrow(std::function<std::optional<std::string>(const std::exception&)> matcher) {
-                bool has_failed;
-                std::optional<std::string> reason = std::nullopt;
-                try {
-                    // TODO: Do some magic here to allow for args and member functions.
-                    std::invoke(actual_);
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = "did not throw";
-                    }
-                } catch(const std::exception& actual) {
-                    reason = matcher(actual);
-                    has_failed = is_true(reason.has_value());
-                } catch(...) {
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = "threw something else";
-                    }
-                }
-                if (has_failed) {
-                    if (reason.has_value()) {
-                        throw FailedExpectation(make_failure_message(is_inverted_ ? "to throw, and " : "to throw, but " + *reason));
-                    }
-                    // This should never be hit.
-                    throw FailedExpectation(make_failure_message("to throw"));
-                }
+            // Expects an exception that the matcher accepts. The matcher returns nothing if the exception matches, and
+            // otherwise the reason it does not.
+            template<typename T2 = T>
+            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
+            toThrow(const std::function<std::optional<std::string>(const std::exception&)>& matcher) {
+                verify_throws("to throw a matching exception", matcher);
             }
-            
-            template<typename T2=T>
-            typename std::enable_if<std::is_invocable<T2>::value, bool>::type
+
+            // Expects an exception with this what().
+            template<typename T2 = T>
+            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
             toThrow(const std::string& what) {
-                bool has_failed;
-                std::string reason;
-                try {
-                    // TODO: Do some magic here to allow for args and member functions.
-                    std::invoke(actual_);
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = "to throw " + what + ", but did not throw anything";
-                    }
-                } catch(const std::exception& actual) {
-                    has_failed = is_true(what == actual.what());
-                    if (has_failed) {
-                        reason = "to throw " + what + ", but actually threw " + actual.what();
-                    }
-                } catch(...) {
-                    has_failed = is_false();
-                    if (has_failed) {
-                        reason = "to throw " + what + ", but threw something that is not an exception";
-                    }
-                }
-                if (has_failed) {
-                    throw FailedExpectation(make_failure_message(reason));
-                }
+                verify_throws("to throw \"" + what + "\"", [&what](const std::exception& actual) {
+                    return what == actual.what()
+                        ? std::nullopt
+                        : std::optional<std::string>("it threw \"" + std::string(actual.what()) + "\"");
+                });
+            }
+
+            // Without this overload, a literal could become a std::string or, with MSVC, a std::exception.
+            template<typename T2 = T>
+            typename std::enable_if<std::is_invocable<T2&>::value, void>::type
+            toThrow(const char* what) {
+                toThrow(std::string(what));
             }
 
         private:
-            const T& actual_;
-            const bool is_inverted_;
-            bool is_true(bool condition = true) {
-                return condition != is_inverted_;
-            }
-            bool is_false(bool condition = true) {
-                return condition == is_inverted_;
-            }
- 
-            // std::string make_failure_message(const T& expected, const T& actual) {
-            //     ostringstream os;
-            //     os << "expected: " << value << ", actual: " << actual_;
-            //     return os.str();
-            // }
-            // Failed Expectation: 
-            // to be equal with expected = 12, and actual = 0
-            // Failed Expectation: 
-            // not to be equal with expected = 12, and actual = 12
+            T actual_;
+            bool is_inverted_;
 
-            std::string make_failure_message(const std::string reason) {
+            // Throws if the expectation is not met. make_message describes the expectation without "not", and is only
+            // called when it is needed.
+            template<typename MakeMessage>
+            void verify(bool matches, const MakeMessage& make_message) {
+                if (matches == is_inverted_) {
+                    throw FailedExpectation((is_inverted_ ? "not " : "") + make_message());
+                }
+            }
+
+            // Calls the value and checks what it throws. Without a matcher, anything it throws is accepted.
+            void verify_throws(const std::string& expectation,
+                               const std::function<std::optional<std::string>(const std::exception&)>& matcher) {
+                std::optional<std::string> mismatch;
+                try {
+                    std::invoke(actual_);
+                    mismatch = "it did not throw";
+                } catch (const std::exception& actual) {
+                    if (matcher) {
+                        mismatch = matcher(actual);
+                    }
+                } catch (...) {
+                    if (matcher) {
+                        mismatch = "it threw something that is not a std::exception";
+                    }
+                }
+                verify(!mismatch.has_value(), [&]() {
+                    return expectation + (mismatch.has_value() ? ", but " + *mismatch : ", but it did");
+                });
+            }
+
+            std::string with_actual() const {
                 std::ostringstream os;
-                os << (is_inverted_ ? "not " : "") << reason << " with actual = " << actual_;
+                os << " with actual = " << actual_;
                 return os.str();
             }
-
-            std::string make_failure_message(const std::string reason, const T& expected) {
-                std::ostringstream os;
-                os << (is_inverted_ ? "not " : "") << reason << " with expected = " << expected << ", and actual = " << actual_;
-                return os.str();
-            }
-
-            std::string make_failure_message(const std::string reason, std::string expected, std::string actual) {
-                std::ostringstream os;
-                os << (is_inverted_ ? "not " : "") << reason
-                   << " with expected message = \"" << expected
-                   << "\", and actual message = \"" << actual_ << "\"";
-                return os.str();
-            }
-
-            // TODO: Fix the make_failure_message methods so they only exist if operator<< is defined for (ostream&, T)
-            // Maybe have it generate a shorter message.
-            // Maybe also check for string + T and use that if operator<< does not exist.
-            // If neither of those exist this should at least say "expected not equal to actual"
-            // Also this should take is_inverted_ into account.
     };
-
-    // Other possible names since Expectable<T> not() is not an option
-    // Wanted, but can't have: expect(2+2).not().toBe(5);
-    // expect(2+2).absolutelyNot().toBe(5);
-    // expect(2+2).definitelyNot().toBe(5);
-    // expect(2+2).isNot().toBe(5);
-    // expect(2+2).isNotGoing().toBe(5);
-    // expect(2+2).nay().toBe(5);
-    // expect(2+2).neer().toBe(5);
-    // expect(2+2).neither().toBe(5);
-    // expect(2+2).never().toBe(5);
-    // expect(2+2).nevermore().toBe(5);
-    // expect(2+2).nix().toBe(5);
-    // expect(2+2).no().toBe(5);
-    // expect(2+2).notAtAll().toBe(5);
-    // expect(2+2).notByAnyMeans().toBe(5);
-    // expect(2+2).surelyNot().toBe(5);
-
-    // This is for T actual(){...} since Expectable<void()> has no default constructor.
-    // Expectable<void()> won't compile no default constructor exists for class "Expectable<void ()>"
-    // template<typename T2 = T>
-    // typename std::enable_if<std::is_default_constructible<T2>::value, T>::type
 }
-
 #endif

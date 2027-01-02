@@ -41,7 +41,7 @@ endif()
 
 if(JTEST_BUILD_TESTS)
   enable_testing()
-  foreach(test IN ITEMS smoke exceptions bundles)
+  foreach(test IN ITEMS smoke exceptions bundles matchers)
     add_executable(test_${test} tests/${test}.cpp)
     target_link_libraries(test_${test} PRIVATE JTest::JTest)
     add_test(NAME ${test} COMMAND test_${test})

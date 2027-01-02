@@ -13,8 +13,14 @@
 
 - `Project.md` is now `docs/guide.md`.
 
+- `expect` stores the value instead of a reference to it. Values that cannot be copied have to be moved into it.
+- The boolean matchers and `toThrow` return nothing. They used to promise a `bool` without returning one.
+
 ### Fixed
 
+- `toBe` and `toThrow` passed when they should fail, and failed when they should pass.
+- `toThrow` works with lambdas that capture variables. They did not compile.
+- `expect("text").toEqual("text")` compares the text, not the addresses.
 - Test names no longer contain `<anonymous>`. Groups without a label are left out of the name.
 - Nesting a group with one item in a group without a label no longer throws `std::out_of_range`.
 - Pending and failing tests could crash the test program, because their exceptions read a label that did not exist yet.
