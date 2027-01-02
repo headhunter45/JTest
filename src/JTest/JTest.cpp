@@ -66,7 +66,16 @@ TestResults execute(TestBundle bundle, const string &path) {
   // cout << "executing TestBundle: " << bundle.fully_qualified_label() << endl;
 
   if (bundle.disabled_) {
-    // TODO: Recursively report all tests as skipped.
+    // Disabling everything below it counts each test as skipped.
+    for (TestBundle child : bundle.children_) {
+      child.disabled_ = true;
+      child.fully_qualified_path_ = bundle.fully_qualified_label();
+      results += execute(child);
+    }
+    for (Test test : bundle.tests_) {
+      test.disabled_ = true;
+      results += execute(test, bundle.fully_qualified_label());
+    }
   } else {
     try {
       // TODO: Try to do this in parallel where possible
@@ -88,11 +97,11 @@ TestResults execute(TestBundle bundle, const string &path) {
       // bundle? By value?
       for_each(bundle.tests_.begin(), bundle.tests_.end(),
                [&results, &bundle](Test test) {
-                 if (bundle.beforeEach_.has_value()) {
+                 if (!test.disabled_ && bundle.beforeEach_.has_value()) {
                    bundle.beforeEach_.value()();
                  }
                  results += execute(test, bundle.fully_qualified_label());
-                 if (bundle.afterEach_.has_value()) {
+                 if (!test.disabled_ && bundle.afterEach_.has_value()) {
                    bundle.afterEach_.value()();
                  }
                });
@@ -190,6 +199,13 @@ TestBundle describe(const string &label, const make_testbundle_fn &maketests_fn,
   // path/label cout << "describe: bundle_label = " << bundle.label_
   //      << ", bundle.tests.size() = " << bundle.tests_.size()
   //      << ", bundle.children.size() = " << bundle.children_.size() << endl;
+  return bundle;
+}
+
+TestBundle xdescribe(const string &label, const make_testbundle_fn &maketests_fn,
+                     optional<DescribeOptions> options) {
+  TestBundle bundle = describe(label, maketests_fn, options);
+  bundle.disabled_ = true;
   return bundle;
 }
 

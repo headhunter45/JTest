@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- `xdescribe` exists, and counts every test in the group as skipped. It was declared, but using it did not link.
+- `beforeEach` and `afterEach` no longer run for tests disabled with `xit`.
 - `toBe` and `toThrow` passed when they should fail, and failed when they should pass.
 - `toThrow` works with lambdas that capture variables. They did not compile.
 - `expect("text").toEqual("text")` compares the text, not the addresses.

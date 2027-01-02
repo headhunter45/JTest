@@ -136,7 +136,8 @@ describe("ClassToTest", [](){
 });
 ```
 
-`xdescribe(...)` / `xit(...)` are the "disabled" variants.
+`xdescribe(...)` / `xit(...)` are the "disabled" variants. They count as skipped,
+and neither they nor their hooks run.
 
 ### 4.2 Expect and matchers
 

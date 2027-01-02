@@ -2,9 +2,10 @@
 id: 746633a5-4efc-45cf-9a0a-5a2204d82fac
 title: Define xdescribe and skip disabled bundles
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:07.217240+00:00
+updated_at: 2027-01-02T01:46:47.515924+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks
