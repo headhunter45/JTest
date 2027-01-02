@@ -2,9 +2,10 @@
 id: 50245e30-4802-4496-80f1-b15b39e2a4b3
 title: Make JTest test itself
 type: feature
-status: planned
+status: completed
 size: medium
 created_at: 2027-01-01T23:09:08.383673+00:00
+updated_at: 2027-01-02T01:48:47.906498+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

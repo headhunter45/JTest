@@ -69,6 +69,7 @@ JTest/
 ├── include/JTest/        <-- public headers (the API surface)
 ├── src/JTest/            <-- framework implementation (.cpp)
 ├── examples/             <-- example test sources that exercise the API
+├── tests/                <-- tests of JTest itself, run by CTest
 └── build/                <-- generated objects/binaries (gitignored target dir)
 ```
 
@@ -266,6 +267,10 @@ These are the "gotchas" that save the next person hours:
 ---
 
 ## 7. How to add a test (recipe for test authors)
+
+This is about tests that use JTest. Tests of JTest itself are in `tests`, one
+program for each part, listed in `CMakeLists.txt`. They use `tests/check.h`
+instead of JTest's matchers, so that a broken matcher cannot hide its own mistake.
 
 1. Put your tests in `examples/` (or wherever the driver runs them).
 2. Each "suite file" exposes one or more `TestResults <name>(const vector<string>&)`

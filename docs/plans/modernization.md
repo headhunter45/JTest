@@ -10,7 +10,7 @@
 
 ### 1. Correct results
 
-A test framework has to be right before it is pleasant. `toBe` and `toThrow` are inverted, `xdescribe` does not link, some bundles crash while being built, and child after-hooks run in the wrong order. Fix the matchers first, then let JTest test itself, so that everything later is covered.
+**Done.** A test framework has to be right before it is pleasant. `toBe` and `toThrow` were inverted, `xdescribe` did not link, some bundles crashed while being built, and child after-hooks ran in the wrong order. JTest now tests itself, so that everything later is covered.
 
 ### 2. Useful results
 

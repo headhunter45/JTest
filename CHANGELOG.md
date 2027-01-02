@@ -8,11 +8,11 @@
 - CI on all three systems, and a release workflow that publishes the packages CI tested.
 - Open Tasks for tracking work. The README's TODO list and the findings of an earlier code review are now tasks.
 - A modernization plan.
+- Tests of every matcher, hook and runner path.
 
 ### Changed
 
 - `Project.md` is now `docs/guide.md`.
-
 - `expect` stores the value instead of a reference to it. Values that cannot be copied have to be moved into it.
 - The boolean matchers and `toThrow` return nothing. They used to promise a `bool` without returning one.
 
