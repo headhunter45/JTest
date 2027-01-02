@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- A group's `afterEach` runs after the `afterEach` of the groups inside it, not before. The same goes for after-hooks given to `describe` and those of its bundle.
 - `xdescribe` exists, and counts every test in the group as skipped. It was declared, but using it did not link.
 - `beforeEach` and `afterEach` no longer run for tests disabled with `xit`.
 - `toBe` and `toThrow` passed when they should fail, and failed when they should pass.

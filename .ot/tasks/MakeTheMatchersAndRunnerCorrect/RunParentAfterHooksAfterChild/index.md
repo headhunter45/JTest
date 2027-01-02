@@ -2,9 +2,10 @@
 id: ec81de71-f29d-4390-a3c5-a58065baf3b1
 title: Run parent after-hooks after child after-hooks
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:08.148555+00:00
+updated_at: 2027-01-02T01:47:13.881953+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks

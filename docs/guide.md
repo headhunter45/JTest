@@ -210,7 +210,8 @@ Result line formats (seen in real output — see §7):
 
 `beforeAll/afterAll/beforeEach/afterEach` are stored on a `TestBundle` as
 `maybe_configure_fn` (an `optional<configure_fn>`). `combine(first, second)`
-chains two hooks so parent hooks run relative to child hooks. `describe` merges
+chains two hooks. The before-hooks of a parent run before those of its children,
+and its after-hooks run after theirs. `describe` merges
 `DescribeOptions` hooks into the returned bundle via `combine`.
 
 ---

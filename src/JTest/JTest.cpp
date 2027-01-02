@@ -89,7 +89,7 @@ TestResults execute(TestBundle bundle, const string &path) {
                  child.beforeEach_ =
                      combine(bundle.beforeEach_, child.beforeEach_);
                  child.afterEach_ =
-                     combine(bundle.afterEach_, child.afterEach_);
+                     combine(child.afterEach_, bundle.afterEach_);
                  child.fully_qualified_path_ = bundle.fully_qualified_label();
                  results += execute(child);
                });
@@ -190,8 +190,8 @@ TestBundle describe(const string &label, const make_testbundle_fn &maketests_fn,
   bundle.disabled_ = false;
   if (options.has_value()) {
     DescribeOptions options_v = options.value();
-    bundle.afterAll_ = combine(options_v.getAfterAll(), bundle.afterAll_);
-    bundle.afterEach_ = combine(options_v.getAfterEach(), bundle.afterEach_);
+    bundle.afterAll_ = combine(bundle.afterAll_, options_v.getAfterAll());
+    bundle.afterEach_ = combine(bundle.afterEach_, options_v.getAfterEach());
     bundle.beforeAll_ = combine(options_v.getBeforeAll(), bundle.beforeAll_);
     bundle.beforeEach_ = combine(options_v.getBeforeEach(), bundle.beforeEach_);
   }

@@ -49,9 +49,38 @@ void disabled() {
     check_results(run(partly).results, 1, 0, 2, "disabled and enabled tests side by side");
     check_equal<std::string>(events_of(partly), "before three after ", "hooks do not run for disabled tests");
 }
+
+void order() {
+    const TestBundle nested = describe("Outer", []() {
+        return TestBundle(
+            {
+                it("one", record("one")),
+                describe("Inner", []() { return TestBundle({it("two", record("two"))}, all_hooks("inner")); }),
+            },
+            all_hooks("outer"));
+    });
+    check_equal<std::string>(events_of(nested),
+                             "outer.beforeAll "
+                             "outer.beforeEach one outer.afterEach "
+                             "inner.beforeAll "
+                             "outer.beforeEach inner.beforeEach two inner.afterEach outer.afterEach "
+                             "inner.afterAll "
+                             "outer.afterAll ",
+                             "hooks of nested groups");
+
+    // Hooks can also be given to describe itself. Those are the outer ones.
+    const TestBundle both = describe(
+        "Group", []() { return TestBundle({it("one", record("one"))}, all_hooks("bundle")); }, all_hooks("describe"));
+    check_equal<std::string>(events_of(both),
+                             "describe.beforeAll bundle.beforeAll "
+                             "describe.beforeEach bundle.beforeEach one bundle.afterEach describe.afterEach "
+                             "bundle.afterAll describe.afterAll ",
+                             "hooks given to both describe and its bundle");
+}
 }   // namespace
 
 int main() {
     disabled();
+    order();
     return finish();
 }
