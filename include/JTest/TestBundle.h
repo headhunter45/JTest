@@ -8,20 +8,23 @@ namespace JTest {
 #include <vector>
 #include <optional>
 #include <string>
+#include <variant>
 #include <JTest/ConfigureFunction.h>
 #include <JTest/DescribeOptions.h>
 #include <JTest/TestBundle.h>
 #include <JTest/Test.h>
 namespace JTest {
+    // What a group holds: tests and other groups.
+    typedef std::variant<Test, TestBundle> TestItem;
+
     class TestBundle {
         public:
-            TestBundle(const std::vector<TestBundle>& bundles, const DescribeOptions& options);
-            TestBundle(const std::string& label, const std::vector<Test>& tests);
+            TestBundle(const std::vector<TestItem>& items, const DescribeOptions& options);
             std::string fully_qualified_label() const;
             std::string label_;
             std::string fully_qualified_path_;
-            std::vector<Test> tests_;
-            std::vector<TestBundle> children_;
+            // In the order they run.
+            std::vector<TestItem> items_;
             maybe_configure_fn afterAll_;
             maybe_configure_fn afterEach_;
             maybe_configure_fn beforeAll_;

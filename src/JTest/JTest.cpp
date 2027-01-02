@@ -7,16 +7,18 @@
 #include <JTest/TestOptions.h>
 #include <JTest/TestPendingException.h>
 #include <JTest/TestResults.h>
-#include <algorithm>
+#include <chrono>
+#include <initializer_list>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <variant>
+#include <vector>
 
 namespace JTest {
 using std::cout;
 using std::endl;
 using std::exception;
-using std::for_each;
 using std::optional;
 using std::ostream;
 using std::runtime_error;
@@ -41,84 +43,97 @@ void print_current_function(ostream &out,
   out << "\033[32m" << function_name << "\033[39m" << endl;
 }
 
-TestBundle it(const string &label, const test_fn &test_method,
-              optional<TestOptions> options) {
-  // TODO: Stop ignoring options.
-  // TODO: Return a Test instead of a TestBundle.
+Test it(const string &label, const test_fn &test_method,
+        optional<TestOptions> options) {
   Test test;
-  test.disabled_ = false;
   test.label_ = label;
   test.test_method_ = test_method;
-  return TestBundle("", {test});
+  test.options_ = options.value_or(TestOptions());
+  return test;
 }
 
-TestBundle xit(const string &label, const test_fn &test_method,
-               optional<TestOptions> options) {
-  TestBundle bundle = it(label, test_method, options);
-  bundle.tests_.at(0).disabled_ = true;
-  return bundle;
+Test xit(const string &label, const test_fn &test_method,
+         optional<TestOptions> options) {
+  Test test = it(label, test_method, options);
+  test.disabled_ = true;
+  return test;
 }
+
+namespace {
+// Rounds up, so that a test that is just too slow does not seem to be in time.
+string milliseconds_text(std::chrono::steady_clock::duration time) {
+  return std::to_string(
+      std::chrono::ceil<std::chrono::milliseconds>(time).count());
+}
+
+// TODO: This should name the test and the hook, if one of those failed.
+void print_bundle_exception(const TestBundle &bundle, const exception *ex) {
+  cout << "🔥 Unhandled exception running test bundle: "
+       << bundle.fully_qualified_label();
+  if (ex != nullptr) {
+    cout << " what: " << ex->what();
+  }
+  cout << endl;
+}
+
+// Runs one test of a bundle with the hooks around it. A hook that throws does
+// not stop the tests after it.
+TestResults execute_with_hooks(const TestBundle &bundle, const Test &test) {
+  TestResults results;
+  try {
+    if (!test.disabled_ && bundle.beforeEach_.has_value()) {
+      bundle.beforeEach_.value()();
+    }
+    results += execute(test, bundle.fully_qualified_label());
+    if (!test.disabled_ && bundle.afterEach_.has_value()) {
+      bundle.afterEach_.value()();
+    }
+  } catch (const exception &ex) {
+    print_bundle_exception(bundle, &ex);
+    results.failed++;
+  } catch (...) {
+    print_bundle_exception(bundle, nullptr);
+    results.failed++;
+  }
+  return results;
+}
+} // namespace
 
 TestResults execute(TestBundle bundle, const string &path) {
   TestResults results;
   // TODO: Set this during bundle creation or parsing.
   // bundle.fully_qualified_path_ = path.length() > 0 ? path + "::" : "";
-  // cout << "executing TestBundle: " << bundle.fully_qualified_label() << endl;
 
-  if (bundle.disabled_) {
-    // Disabling everything below it counts each test as skipped.
-    for (TestBundle child : bundle.children_) {
-      child.disabled_ = true;
-      child.fully_qualified_path_ = bundle.fully_qualified_label();
-      results += execute(child);
+  try {
+    // TODO: Try to do this in parallel where possible
+    if (!bundle.disabled_ && bundle.beforeAll_.has_value()) {
+      bundle.beforeAll_.value()();
     }
-    for (Test test : bundle.tests_) {
-      test.disabled_ = true;
-      results += execute(test, bundle.fully_qualified_label());
-    }
-  } else {
-    try {
-      // TODO: Try to do this in parallel where possible
-      if (bundle.beforeAll_.has_value()) {
-        bundle.beforeAll_.value()();
+    for (const TestItem &item : bundle.items_) {
+      if (const Test *item_test = std::get_if<Test>(&item)) {
+        Test test = *item_test;
+        test.disabled_ = test.disabled_ || bundle.disabled_;
+        results += execute_with_hooks(bundle, test);
+      } else {
+        // TODO: Find a way to make child tests get our beforeEach and
+        // afterEach callbacks without modifying child.
+        TestBundle child = std::get<TestBundle>(item);
+        child.disabled_ = child.disabled_ || bundle.disabled_;
+        child.beforeEach_ = combine(bundle.beforeEach_, child.beforeEach_);
+        child.afterEach_ = combine(child.afterEach_, bundle.afterEach_);
+        child.fully_qualified_path_ = bundle.fully_qualified_label();
+        results += execute(child);
       }
-      for_each(bundle.children_.begin(), bundle.children_.end(),
-               [&results, &bundle](TestBundle child) {
-                 // TODO: Find a way to make child tests get our beforeEach and
-                 // afterEach callbacks without modifying child.
-                 child.beforeEach_ =
-                     combine(bundle.beforeEach_, child.beforeEach_);
-                 child.afterEach_ =
-                     combine(child.afterEach_, bundle.afterEach_);
-                 child.fully_qualified_path_ = bundle.fully_qualified_label();
-                 results += execute(child);
-               });
-      // TODO: Consider capturing these callbacks differently. Without the
-      // bundle? By value?
-      for_each(bundle.tests_.begin(), bundle.tests_.end(),
-               [&results, &bundle](Test test) {
-                 if (!test.disabled_ && bundle.beforeEach_.has_value()) {
-                   bundle.beforeEach_.value()();
-                 }
-                 results += execute(test, bundle.fully_qualified_label());
-                 if (!test.disabled_ && bundle.afterEach_.has_value()) {
-                   bundle.afterEach_.value()();
-                 }
-               });
-      if (bundle.afterAll_.has_value()) {
-        bundle.afterAll_.value()();
-      }
-    } catch (const exception &ex) {
-      // TODO: This should include the fully qualified test name.
-      cout << "🔥 Unhandled exception running test bundle: " << bundle.fully_qualified_label()
-           << " what: " << ex.what() << endl;
-      results.failed++;
-    } catch (...) {
-      // TODO: This should include the fully qualified test name.
-      cout << "🔥 Unhandled exception running test bundle: " << bundle.fully_qualified_label()
-           << endl;
-      results.failed++;
     }
+    if (!bundle.disabled_ && bundle.afterAll_.has_value()) {
+      bundle.afterAll_.value()();
+    }
+  } catch (const exception &ex) {
+    print_bundle_exception(bundle, &ex);
+    results.failed++;
+  } catch (...) {
+    print_bundle_exception(bundle, nullptr);
+    results.failed++;
   }
 
   return results;
@@ -130,12 +145,18 @@ TestResults execute(Test test, const string &bundle_label) {
   //      << "    test.label = " << test.label_ << endl;
   TestResults results;
   results.total++;
-  int status = 0;
   if (test.disabled_) {
     results.skipped++;
   } else {
     try {
+      const auto start = std::chrono::steady_clock::now();
       test.test_method_();
+      const auto time = std::chrono::steady_clock::now() - start;
+      const auto limit = test.options_.getTimeLimit();
+      if (limit.has_value() && time > *limit) {
+        fail("it took " + milliseconds_text(time) + " ms, longer than the limit of " +
+             std::to_string(limit->count()) + " ms");
+      }
       results.passed++;
     } catch (const TestPendingException &ex) {
       results.skipped++;
@@ -169,23 +190,6 @@ TestResults execute(Test test, const string &bundle_label) {
 TestBundle describe(const string &label, const make_testbundle_fn &maketests_fn,
                     optional<DescribeOptions> options) {
   TestBundle bundle = maketests_fn();
-  // vector<TestBundle> newChildren;
-  // for_each(bundle.children_.begin(), bundle.children_.end(), [&bundle,
-  // &newChildren](TestBundle& child) {
-  //     if (child.label_.length() == 0 && !child.afterAll_.has_value() &&
-  //     !child.afterEach_.has_value()
-  //         && !child.beforeAll_.has_value() && !child.beforeEach_.has_value())
-  //         {
-  //             for_each(child.tests_.begin(), child.tests_.end(),
-  //             [&bundle](Test test) {
-  //                 bundle.tests_.push_back(test);
-  //             });
-  //     } else {
-  //         newChildren.push_back(bundle);
-  //     }
-  // });
-  // bundle.children_ = newChildren;
-
   bundle.label_ = label;
   bundle.disabled_ = false;
   if (options.has_value()) {
@@ -195,10 +199,6 @@ TestBundle describe(const string &label, const make_testbundle_fn &maketests_fn,
     bundle.beforeAll_ = combine(options_v.getBeforeAll(), bundle.beforeAll_);
     bundle.beforeEach_ = combine(options_v.getBeforeEach(), bundle.beforeEach_);
   }
-  // TODO: go through all child bundles and tests to update the fully qualified
-  // path/label cout << "describe: bundle_label = " << bundle.label_
-  //      << ", bundle.tests.size() = " << bundle.tests_.size()
-  //      << ", bundle.children.size() = " << bundle.children_.size() << endl;
   return bundle;
 }
 
@@ -207,6 +207,30 @@ TestBundle xdescribe(const string &label, const make_testbundle_fn &maketests_fn
   TestBundle bundle = describe(label, maketests_fn, options);
   bundle.disabled_ = true;
   return bundle;
+}
+
+TestBundle describe(const string &label, const vector<TestItem> &items,
+                    optional<DescribeOptions> options) {
+  TestBundle bundle(items, options.value_or(DescribeOptions()));
+  bundle.label_ = label;
+  return bundle;
+}
+
+TestBundle xdescribe(const string &label, const vector<TestItem> &items,
+                     optional<DescribeOptions> options) {
+  TestBundle bundle = describe(label, items, options);
+  bundle.disabled_ = true;
+  return bundle;
+}
+
+TestBundle describe(const string &label, std::initializer_list<TestItem> items,
+                    optional<DescribeOptions> options) {
+  return describe(label, vector<TestItem>(items), options);
+}
+
+TestBundle xdescribe(const string &label, std::initializer_list<TestItem> items,
+                     optional<DescribeOptions> options) {
+  return xdescribe(label, vector<TestItem>(items), options);
 }
 
 void fail(const std::string &reason) {

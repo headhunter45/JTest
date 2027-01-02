@@ -9,6 +9,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <variant>
 
 inline int failed_checks = 0;
 
@@ -32,11 +33,11 @@ struct RunOutput {
     std::string text;
 };
 
-// Runs a bundle and returns the results and everything that was printed.
-inline RunOutput run(const JTest::TestBundle& bundle) {
+// Runs a test or group and returns the results and everything that was printed.
+inline RunOutput run(const JTest::TestItem& item) {
     std::ostringstream text;
     std::streambuf* const original = std::cout.rdbuf(text.rdbuf());
-    const JTest::TestResults results = JTest::execute(bundle);
+    const JTest::TestResults results = std::visit([](const auto& it) { return JTest::execute(it); }, item);
     std::cout.rdbuf(original);
     return {results, text.str()};
 }

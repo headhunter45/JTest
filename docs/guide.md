@@ -79,10 +79,10 @@ JTest/
 |--------|----------------|
 | `JTest.h` | Umbrella header. Declares the top-level functions: `execute`, `describe`, `xdescribe`, `it`, `xit`, `fail`, `pending`, and the `expect<T>(T)` template. **Start here.** |
 | `Expectable.h` | The `Expectable<T>` matcher class — all the `toBe/toBeEqual/toBeTrue/.../toThrow` matchers plus negation. Header-only, templated. |
-| `TestBundle.h` | A node in the test tree: holds `tests_` (leaf tests), `children_` (nested bundles), the four lifecycle hooks, and `disabled_`. |
-| `Test.h` | A single leaf test: `label_`, `test_method_` (a `test_fn`), `disabled_`. |
+| `TestBundle.h` | A node in the test tree: holds `items_` (tests and nested bundles, in the order they run), the four lifecycle hooks, and `disabled_`. |
+| `Test.h` | A single leaf test: `label_`, `test_method_` (a `test_fn`), `disabled_`, `options_`. |
 | `TestResults.h` | Accumulated counters: `total / passed / failed / skipped`, with `operator+`, `+=`, and `operator<<` for reporting. |
-| `TestOptions.h` | Placeholder for per-test options — currently an empty class. |
+| `TestOptions.h` | Per-test options: `timeLimit`. |
 | `DescribeOptions.h` | Per-group options: `beforeAll/afterAll/beforeEach/afterEach` setters (fluent, return `*this`). |
 | `ConfigureFunction.h` | `configure_fn = std::function<void()>` and a `combine(...)` helper that chains two optional hooks. |
 | `TestFunction.h` | `test_fn = std::function<void()>` — the signature every `it(...)` body is wrapped in. |
@@ -113,28 +113,45 @@ JTest/
 
 ### 4.1 Describing and nesting
 
-A test file builds a tree of `describe` blocks. Each `describe` takes a label and a
-**factory function** (`make_testbundle_fn`) that returns the inner
-`TestBundle`. Nesting is done by returning `TestBundle`s (or other `describe`
-results) from those factories.
+A test file builds a tree of `describe` blocks. Each has a label, a list of
+tests and other groups, and optionally hooks. They run in the order they are
+written.
+
+```cpp
+describe("ClassToTest", {
+    it("should do the thing", [](){
+        // body
+    }),
+    describe("when it is empty", {
+        it("should do the other thing", [](){
+            pending("we haven't made the other thing yet");
+        }),
+    }),
+}, DescribeOptions()
+    .beforeEach([](){ /* setup */ })
+    .afterEach([](){ /* teardown */ })
+    .beforeAll([](){ /* once before all */ })
+    .afterAll([](){ /* once after all */ }));
+```
+
+Instead of a list, `describe` also takes a `std::vector<TestItem>`, or a function
+that returns a `TestBundle`. Use the function to set up values the tests share:
 
 ```cpp
 describe("ClassToTest", [](){
-    return TestBundle(
-        {
-            it("should do the thing", [](){
-                // body
-            }),
-            it("should do the other thing", [](){
-                pending("we haven't made the other thing yet");
-            }),
-        },
-        DescribeOptions()
-            .beforeEach([](){ /* setup */ })
-            .afterEach([](){ /* teardown */ })
-            .beforeAll([](){ /* once before all */ })
-            .afterAll([](){ /* once after all */ }));
+    auto shared = std::make_shared<ClassToTest>();
+    return TestBundle({
+        it("should do the thing", [shared](){ /* body */ }),
+    }, DescribeOptions());
 });
+```
+
+`it` takes options too. This test fails if it takes longer than 100 ms. The time
+is checked when the test is done, so a test that hangs is not stopped. Use
+CTest's timeout for that.
+
+```cpp
+it("should be quick", [](){ /* body */ }, TestOptions().timeLimit(std::chrono::milliseconds(100)))
 ```
 
 `xdescribe(...)` / `xit(...)` are the "disabled" variants. They count as skipped,
@@ -189,7 +206,7 @@ expect(2 + 2).nevermore().toEqual(5);   // passes: they are not equal
 The top-level entry point is `execute(...)`. There are two overloads:
 
 - `execute(TestBundle bundle, path="")` — runs a group; recursively handles
-  `beforeAll → children → tests (each wrapped in beforeEach/afterEach) → afterAll`.
+  `beforeAll → tests (each wrapped in beforeEach/afterEach) and groups, in order → afterAll`.
 - `execute(Test test, bundle_label)` — runs one test; increments the right
   counter and prints a line.
 
@@ -257,9 +274,8 @@ These are the "gotchas" that save the next person hours:
 1. **Headers include their own forward-declarations and then re-open the namespace
    after including dependencies.** This pattern (declare `class Foo;` → include →
    reopen `namespace`) appears throughout `include/JTest/`. Match it.
-2. **`it`/`xit` return `TestBundle` (not `Test`)** today. This is a known rough
-   edge; the plan is to return `Test` and change `describe` to accept a variant.
-   Do not "fix" this unilaterally.
+2. **`it` returns a `Test` and `describe` a `TestBundle`.** A group holds both, as
+   `TestItem`s, in the order they run.
 3. **The matcher `toBeTruthy/Equal/Null/False` and `toThrow` families use
    `std::enable_if`/`std::is_convertible`/`std::is_invocable`** to compile only
    when the relevant operation makes sense for `T`. When adding a matcher, mirror
@@ -272,7 +288,7 @@ These are the "gotchas" that save the next person hours:
 6. **Fully-qualified names use `::`** between path and label
    (`ClassToTest::should do the other thing`). Groups without a
    label are left out.
-7. **`TestOptions` is a placeholder** — per-test options aren't wired yet.
+7. **Options are fluent.** Setters on `TestOptions` and `DescribeOptions` return `*this`.
 8. **`Expectable::make_failure_message` only uses `operator<<` for `T`** — a
    known limitation; failure text assumes a streamable type.
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- `describe` and `xdescribe` take tests and groups directly: `describe("Addition", {it(...), describe(...)})`, with the hooks as an optional third argument. A `std::vector<TestItem>` works too.
+- `TestOptions().timeLimit(...)` fails a test that takes too long.
+- `execute` runs a single test without a label for its group.
+
+### Changed
+
+- `it` and `xit` return a `Test` instead of a `TestBundle`. Groups that list their tests in `TestBundle({...}, DescribeOptions())` do not change.
+- A `TestBundle` holds its tests and groups together in `items_`, in the order they run, instead of in `tests_` and `children_`.
+
+### Removed
+
+- The `TestBundle` constructor that takes a label and tests. Use `describe`.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

@@ -14,11 +14,9 @@ A C++17 test framework that reads like [Jasmine](https://jasmine.github.io/): `d
 using namespace JTest;
 
 int main() {
-    TestResults results = execute(describe("Addition", []() {
-        return TestBundle({
-            it("adds two numbers", []() { expect(2 + 2).toEqual(4); }),
-            it("is not string concatenation", []() { expect(2 + 2).nevermore().toEqual(22); }),
-        }, DescribeOptions());
+    TestResults results = execute(describe("Addition", {
+        it("adds two numbers", []() { expect(2 + 2).toEqual(4); }),
+        it("is not string concatenation", []() { expect(2 + 2).nevermore().toEqual(22); }),
     }));
     std::cout << results << std::endl;
     return results.failed == 0 ? 0 : 1;
@@ -33,7 +31,7 @@ With CMake 3.21 or later:
 include(FetchContent)
 FetchContent_Declare(JTest
   GIT_REPOSITORY https://github.com/headhunter45/JTest.git
-  GIT_TAG v0.1.0)
+  GIT_TAG develop) # Better: the release you use. This page describes the next one, 0.2.0.
 FetchContent_MakeAvailable(JTest)
 target_link_libraries(my_tests PRIVATE JTest::JTest)
 ```

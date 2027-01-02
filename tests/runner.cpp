@@ -93,6 +93,35 @@ void adding_results() {
     sum += right;
     check_results(sum, 9, 3, 3, "adding to results");
 }
+
+void tests_after_a_failing_hook() {
+    for (const bool is_exception : {true, false}) {
+        const auto fail_once = [is_exception](int& calls) {
+            return [is_exception, &calls]() {
+                if (calls++ == 0) {
+                    if (is_exception) {
+                        throw std::runtime_error("oops");
+                    }
+                    throw 1;
+                }
+            };
+        };
+        std::string log;
+        const auto add = [&log](const std::string& name) { return it(name, [&log, name]() { log += name; }); };
+        int before_calls = 0;
+        const RunOutput before = run(describe("Group", {add("1"), add("2"), describe("Inner", {add("3")})},
+                     DescribeOptions().beforeEach(fail_once(before_calls))));
+        check_equal<std::string>(log, "23", "the tests after a failing beforeEach run");
+        check_equal<uint32_t>(before.results.failed, 1, "a failing beforeEach counts as failed");
+
+        log.clear();
+        int after_calls = 0;
+        const RunOutput after = run(describe("Group", {add("1"), add("2"), describe("Inner", {add("3")})},
+                     DescribeOptions().afterEach(fail_once(after_calls))));
+        check_equal<std::string>(log, "123", "the tests after a failing afterEach run");
+        check_equal<uint32_t>(after.results.failed, 1, "a failing afterEach counts as failed");
+    }
+}
 }   // namespace
 
 int main() {
@@ -100,5 +129,6 @@ int main() {
     failing_hooks();
     hooks_after_failures();
     adding_results();
+    tests_after_a_failing_hook();
     return finish();
 }

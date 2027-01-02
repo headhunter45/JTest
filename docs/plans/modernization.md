@@ -20,8 +20,8 @@
 
 ### 3. A better API
 
-- `it` returns a test, so a `describe` can mix tests and groups without wrapping each one in a bundle.
-- `toThrow` accepts any callable.
+- **Done.** `it` returns a test, so a `describe` can mix tests and groups without wrapping each one in a bundle.
+- **Done.** `toThrow` accepts any callable.
 - Matchers that only exist for types where they make sense.
 - Spies, then mocks.
 
@@ -29,4 +29,4 @@ Each step is an epic in `.ot/tasks`.
 
 ## Breaking changes
 
-Steps 1 and 3 change behavior and return types. JTest is at 0.1, so they can go into 0.x releases with a changelog entry. Call it 1.0 when step 3 is done.
+Steps 1 and 3 change behavior and return types. JTest is at 0.x, so they can go into 0.x releases with a changelog entry. Call it 1.0 when step 3 is done.
