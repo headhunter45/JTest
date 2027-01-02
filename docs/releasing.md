@@ -19,7 +19,7 @@ Tags such as `v1.2.0-rc.1` make a pre-release. They use the `1.2.0` version and 
 
 ## How builds are reused
 
-Each finished CI job sets a commit status named after its options, such as `ci/ubuntu-latest/Release`. Before building, a job looks for that status on the commit, and on any parent with exactly the same files, which is what a merge that changes nothing else produces. If it finds one, it skips the build.
+Each finished CI job sets a commit status named after its options, such as `ci/ubuntu-latest/Release`. Before building, a job looks for that status on the commit, its parents and the head of its pull request. If one of them has exactly the same files and passed, the job skips the build. So merging a pull request that is up to date with `develop` builds nothing, whether you merge, squash or rebase.
 
 Packages are stored under the ID of the commit's file tree, and kept for 90 days. If a package has expired, run the **CI** workflow by hand on `develop`; it rebuilds only what is missing.
 
