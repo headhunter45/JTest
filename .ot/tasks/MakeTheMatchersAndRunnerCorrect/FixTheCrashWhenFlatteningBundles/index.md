@@ -5,6 +5,7 @@ type: bug
 status: planned
 size: small
 created_at: 2027-01-01T23:09:07.919114+00:00
+updated_at: 2027-01-02T01:29:28.638163+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks
@@ -34,3 +35,10 @@ Even when it "works" it flattens *any* single unnamed test into the parent, chan
 the reported tree shape. This is a heuristic that will surprise users. Decide the
 tree rules explicitly (label + options always make a bundle; otherwise inline) and
 add tests.
+
+## Comments
+
+### Comment by Tom Hicks <headhunter3@gmail.com> on 2027-01-02T01:29:28.637993+00:00
+<!-- comment-id: ca3da9c2-e89a-4c28-9671-d069ca4b3f97 -->
+
+The same condition puts `<anonymous>` in test names, see task fe89d45d. Fix them together.
