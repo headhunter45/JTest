@@ -7,7 +7,7 @@ namespace JTest {
     using std::string;
 
     TestFailedException::TestFailedException(string label, string path, string reason)
-    : TestException(label, path, "Failed Test: " +fully_qualified_test_label())
+    : TestException(label, path, "Failed Test: " + path + "::" + label)
     , reason_(reason) {}
 
     TestFailedException::~TestFailedException() {}

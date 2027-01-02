@@ -2,9 +2,10 @@
 id: 3cd4cdf5-c49f-44bf-9a9f-489e4522533d
 title: Build exception text from constructor arguments
 type: bug
-status: planned
+status: completed
 size: small
 created_at: 2027-01-01T23:09:06.987185+00:00
+updated_at: 2027-01-02T01:30:29.651793+00:00
 parent: f540021e-65ba-4afc-be9b-9fdc2931225c
 author:
   name: Tom Hicks
@@ -33,3 +34,10 @@ fully_qualified_test_label()=myPath::myLabel   # the real value, computed later
 ```
 Fix: build the string from the `label`/`path` arguments (or a `static` helper),
 not from a base virtual/derived-visible member, in the derived ctor's init list.
+
+## Comments
+
+### Comment by Tom Hicks <headhunter3@gmail.com> on 2027-01-02T01:30:29.479536+00:00
+<!-- comment-id: 50701ca1-dbcc-4aba-a715-962222fa7353 -->
+
+Done. It also crashed pending and failing tests on Linux and Windows, found by sbf's CI.

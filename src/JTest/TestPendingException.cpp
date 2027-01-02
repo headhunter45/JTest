@@ -7,7 +7,7 @@ namespace JTest {
     using std::string;
 
     TestPendingException::TestPendingException(const string& label, const string& path, const string& reason)
-    : TestException(label, path, "Pending Test: " + fully_qualified_test_label()) {}
+    : TestException(label, path, "Pending Test: " + path + "::" + label) {}
     
     TestPendingException::~TestPendingException() {}
 
